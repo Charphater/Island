@@ -1,0 +1,36 @@
+# Island
+
+A native menu bar app for macOS. Hover over the black notch to control music, start a timer, switch apps or put a file aside. Move away to collapse it. Island stays visible across Spaces and leaves the keyboard with the app you’re using.
+
+![Island showing a countdown and playback controls](preview.png)
+
+## Build on your Mac
+
+You need macOS 13.3 or later and Swift 6 from Xcode or Apple's Command Line Tools. Island uses SwiftUI and AppKit with no third-party packages.
+
+```sh
+git clone https://github.com/Charphater/Island.git
+cd Island
+bash build.sh
+open Island.app
+```
+
+Quit Island before rebuilding. To keep it, move Island.app into Applications and open that copy. Click the notch for Settings → Launch at Login or Quit. Run `bash test.sh` for the standalone checks.
+
+The default build uses local ad-hoc signing. macOS may ask for permissions again after rebuilding. To keep a consistent identity, set `ISLAND_SIGNING_IDENTITY` to your own signing certificate fingerprint before building.
+
+## Try it
+
+- **Music** — Start Spotify or Music, hover over Island and choose the music note. Click a player to connect. The white bars respond to five frequency bands on macOS 14.2 or later when audio capture is available.
+- **Timer** — Choose a preset, adjust the minutes and press play. The countdown stays visible in the notch. Quitting Island cancels the timer.
+- **Files** — Drag files onto the notch and drag them out later. The shelf stores paths locally. Removing a reference leaves the original intact. Moving the original can break the reference.
+- **Apps** — Switch between recent apps, hide an app or send standard shortcuts to the foreground window. Supported browsers also offer navigation and tab controls.
+- **Battery** — Connect a charger or preview the alerts in Settings. Low battery alerts appear at 20%, 10% and 5%.
+
+## Permissions and limits
+
+Accessibility enables shortcuts and reading the active window title. Automation lets Island talk to the music player you choose. System audio access powers the visualizer. The meter processes audio locally without saving samples. Spotify artwork loads from the URL provided by Spotify.
+
+Orange and green dots reflect microphone and camera activity reported by macOS. These are supplemental indicators and may differ from the system indicators, especially with virtual devices. The app uses the primary display. Physical notch geometry has been tested with simulated layouts only.
+
+Built with Swift Package Manager and tested on Apple silicon. This repository provides source code for local builds.

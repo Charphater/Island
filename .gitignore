@@ -1,0 +1,4 @@
+.build/
+.swiftpm/
+Island.app/
+.DS_Store

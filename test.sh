@@ -1,0 +1,14 @@
+#!/bin/bash
+set -euo pipefail
+cd "$(dirname "$0")"
+mkdir -p .build/checks
+swiftc Sources/Island/IslandOutline.swift Sources/Island/ScreenLayout.swift Tests/IslandTests/ScreenLayoutTests.swift -o .build/checks/layout-tests
+.build/checks/layout-tests
+swiftc Sources/Island/BandMeter.swift Tests/IslandTests/MeterTests.swift -o .build/checks/meter-tests
+.build/checks/meter-tests
+swiftc Sources/Island/Battery.swift Tests/IslandTests/BatteryTests.swift -o .build/checks/battery-tests
+.build/checks/battery-tests
+swiftc Sources/Island/Countdown.swift Tests/IslandTests/CountdownTests.swift -o .build/checks/countdown-tests
+.build/checks/countdown-tests
+swiftc Sources/Island/FileShelf.swift Tests/IslandTests/ShelfTests.swift -o .build/checks/shelf-tests
+.build/checks/shelf-tests

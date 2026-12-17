@@ -26,10 +26,14 @@ The default build uses local ad-hoc signing. macOS may ask for permissions again
 - **Files** — Drag files onto the notch and drag them out later. The shelf stores paths locally. Removing a reference leaves the original intact. Moving the original can break the reference.
 - **Apps** — Switch between recent apps, hide an app or send standard shortcuts to the foreground window. Supported browsers also offer navigation and tab controls.
 - **Battery** — Connect a charger or preview the alerts in Settings. Low battery alerts appear at 20%, 10% and 5%.
+- **Notifications** — Choose Settings → Preview Notification. Mirror Notifications shows a four-second copy of accessible macOS banners. Use Hide Notification Text to conceal message text and caller names.
+- **Incoming calls** — Choose Settings → Preview Incoming Call. Island recognizes some English and Hungarian call banners and Apple call panels. The green card lasts up to eight seconds. The × dismisses only the card. Use macOS to answer or decline.
 
 ## Permissions and limits
 
-Accessibility enables shortcuts and reading the active window title. Automation lets Island talk to the music player you choose. System audio access powers the visualizer. The meter processes audio locally without saving samples. Spotify artwork loads from the URL provided by Spotify.
+Accessibility enables shortcuts and reading the active window title. Automation lets Island talk to the music player you choose. System audio access powers the visualizer. The meter processes audio locally without saving samples. If Spotify artwork is missing, Island can send the public track ID to Spotify’s oEmbed service to fetch a cover. Local file paths stay on your Mac.
+
+With Accessibility granted, Mirror Notifications is enabled by default. Turn it off in Settings to disconnect both notification and call observers. Island keeps recent banner identifiers in memory for deduplication and saves no message history. macOS still shows the original alerts. Focus, custom windows, language and the Accessibility layout can affect detection. Hidden text limits call recognition to exposed controls. Live calls have not been verified.
 
 Orange and green dots reflect microphone and camera activity reported by macOS. These are supplemental indicators and may differ from the system indicators, especially with virtual devices. The app uses the primary display. Physical notch geometry has been tested with simulated layouts only.
 

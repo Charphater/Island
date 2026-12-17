@@ -12,3 +12,7 @@ swiftc Sources/Island/Countdown.swift Tests/IslandTests/CountdownTests.swift -o 
 .build/checks/countdown-tests
 swiftc Sources/Island/FileShelf.swift Tests/IslandTests/ShelfTests.swift -o .build/checks/shelf-tests
 .build/checks/shelf-tests
+swiftc Sources/Island/SpotifyArtwork.swift Tests/IslandTests/SpotifyArtworkTests.swift -o .build/checks/spotify-artwork-tests
+.build/checks/spotify-artwork-tests
+swiftc Sources/Island/{IncomingCall,NotificationBanner,NotificationMonitor,IslandOutline,ScreenLayout,IslandState,Battery,FileShelf}.swift Tests/IslandTests/NotificationTests.swift -o .build/checks/notification-tests
+.build/checks/notification-tests

@@ -33,6 +33,11 @@ final class IslandController {
         container.addSubview(host)
         panel.contentView = container
         menu.installShelf(state)
+        menu.island = state
+        menu.notifications.callEnded = { [weak state] in
+            if state?.notice?.isCall == true { state?.dismissNotice() }
+        }
+        menu.notifications.receive = { [weak state] in state?.notify($0) }
         // AppKit finalizes the status item's position after launch.
         DispatchQueue.main.asyncAfter(deadline: .now() + 0.4) { [weak self] in
             self?.positionPanel()

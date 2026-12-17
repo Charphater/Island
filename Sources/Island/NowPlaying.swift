@@ -14,10 +14,14 @@ enum Player: String, CaseIterable {
                 \(command)
                 if player state is stopped then return {}
                 set cover to ""
+                set trackKey to ""
+                try
+                    set trackKey to id of current track
+                end try
                 try
                     set cover to \(artwork)
                 end try
-                return {name of current track, artist of current track, player state is playing, cover}
+                return {name of current track, artist of current track, player state is playing, cover, trackKey}
             end tell
         end if
         return {}
@@ -34,10 +38,45 @@ final class NowPlaying: NSObject, ObservableObject {
     @Published var cover: NSImage?
     @Published var status = ""
     private var generation = 0
+    private var spotifyID: String?
+    private var artworkTask: Task<Void, Never>?
+    private let artworkCache = NSCache<NSString, NSImage>()
+
+    private func resetCover() {
+        artworkTask?.cancel()
+        artworkTask = nil
+        spotifyID = nil
+        cover = nil
+    }
+
+    private func loadSpotifyCover(id: String?, url: URL? = nil) {
+        if let id, id != spotifyID { resetCover(); spotifyID = id }
+        let track = spotifyID
+        guard cover == nil, url != nil || track != nil else { return }
+        if let track, let cached = artworkCache.object(forKey: track as NSString) {
+            cover = cached
+            return
+        }
+        // A pause or duplicate event must not discard an in-flight image.
+        if artworkTask != nil && url == nil { return }
+        artworkTask?.cancel()
+        artworkTask = Task { [weak self] in
+            var image: NSImage?
+            if let url, let data = try? await SpotifyArtwork.direct(url) { image = NSImage(data: data) }
+            if image == nil, !Task.isCancelled, let track,
+               let data = try? await SpotifyArtwork.thumbnail(for: track) { image = NSImage(data: data) }
+            guard !Task.isCancelled, let self, self.spotifyID == track else { return }
+            self.artworkTask = nil
+            if let image, let track { self.artworkCache.setObject(image, forKey: track as NSString) }
+            self.cover = image
+        }
+    }
+
     private var connected = Set<Player>()
     private let queue = DispatchQueue(label: "Island.Playback")
     override init() {
         super.init()
+        artworkCache.countLimit = 12
         for p in Player.allCases {
             DistributedNotificationCenter.default().addObserver(self, selector: #selector(update(_:)),
                 name: Notification.Name(p.event), object: nil)
@@ -51,21 +90,29 @@ final class NowPlaying: NSObject, ObservableObject {
     private func clear() {
         generation += 1
         player = nil
-        title = ""; artist = ""; cover = nil; playing = false; status = ""
+        title = ""; artist = ""; resetCover(); playing = false; status = ""
     }
     @objc private func update(_ note: Notification) {
         guard let p = Player.allCases.first(where: { $0.event == note.name.rawValue }),
               let data = note.userInfo, let state = data["Player State"] as? String,
               p.running, state == "Playing" || player == p else { return }
         if state == "Stopped" { clear(); return }
-        if status == "Connecting…" && !connected.contains(p) { return }
+        // The player may send the new track before the skip command returns.
+        // Prefer that notification over the command's potentially stale snapshot.
         generation += 1
-        if player != p || title != data["Name"] as? String { cover = nil }
+        let name = data["Name"] as? String ?? title
+        let performer = data["Artist"] as? String ?? artist
+        if player != p || title != name || artist != performer { resetCover() }
         player = p
         playing = state == "Playing"
-        title = data["Name"] as? String ?? title
-        artist = data["Artist"] as? String ?? artist
-        if connected.contains(p) { run(p) }
+        title = name
+        artist = performer
+        status = ""
+        if p == .spotify, let id = SpotifyArtwork.trackID(data["Track ID"] as? String) {
+            loadSpotifyCover(id: id)
+        } else if connected.contains(p) {
+            run(p)
+        }
     }
     func run(_ p: Player, _ command: String = "") {
         guard p.running else { status = "Open \(p.rawValue) first"; return }
@@ -83,29 +130,25 @@ final class NowPlaying: NSObject, ObservableObject {
             let playing = result?.atIndex(3)?.booleanValue ?? false
             let art = result?.atIndex(4)
             let bytes = p == .music ? art?.data : nil
-            let url = p == .spotify ? art?.stringValue.flatMap(URL.init(string:)) : nil
+            let url = p == .spotify ? SpotifyArtwork.imageURL(art?.stringValue) : nil
+            let id = p == .spotify ? SpotifyArtwork.trackID(result?.atIndex(5)?.stringValue) : nil
             DispatchQueue.main.async {
                 if !failed { self.connected.insert(p) }
-                guard self.generation == token else {
-                    if !failed && self.player == p && self.status == "Connecting…" && self.generation == token + 1 { self.status = "" }
-                    return
-                }
+                guard self.generation == token else { return }
                 if failed {
                     self.connected.remove(p)
                     self.status = denied ? "Allow \(p.rawValue) in Automation" : "Start a track in \(p.rawValue)"
                     return
                 }
                 guard let name else { self.clear(); self.status = "Start a track in \(p.rawValue)"; return }
+                if self.player != p || self.title != name || self.artist != artist { self.resetCover() }
                 self.player = p
                 self.title = name; self.artist = artist; self.playing = playing
                 self.status = ""
-                self.cover = bytes.flatMap(NSImage.init(data:))
-                if let url, url.scheme == "https" {
-                    URLSession.shared.dataTask(with: url) { data, _, _ in
-                        DispatchQueue.main.async {
-                            if self.generation == token { self.cover = data.flatMap(NSImage.init(data:)) }
-                        }
-                    }.resume()
+                if p == .spotify {
+                    self.loadSpotifyCover(id: id, url: url)
+                } else {
+                    self.cover = bytes.flatMap(NSImage.init(data:))
                 }
             }
         }

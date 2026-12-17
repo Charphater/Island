@@ -26,7 +26,11 @@ struct IslandView: View {
                     collapsed.opacity(layout.hasNotch ? Double(max(0, 1 - progress * 3)) : 1)
                 }
                 .overlay(alignment: .top) {
-                if let battery = state.battery {
+                if let notice = state.notice {
+                    NotificationBanner(notice: notice, dismiss: state.dismissNotice)
+                        .padding(.top, (layout.hasNotch ? layout.notchHeight : layout.barHeight) + 25)
+                        .opacity(Double(max(0, min(1, (progress - 0.4) / 0.23))))
+                } else if let battery = state.battery {
                     BatteryBanner(battery: battery)
                         .padding(.top, (layout.hasNotch ? layout.notchHeight : layout.barHeight) + 35)
                         .opacity(Double(max(0, min(1, (progress - 0.36) / 0.23))))

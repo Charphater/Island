@@ -16,26 +16,50 @@ final class IslandState: ObservableObject {
     init(layout: ScreenLayout) { self.layout = layout }
 
     @Published private(set) var battery: Battery?
+    @Published private(set) var notice: IslandNotice?
     private var dismissal: DispatchWorkItem?
 
     func show(_ reading: Battery) {
+        guard notice?.isCall != true else { return }
+        notice = nil
+        battery = reading
+        present(progress: 0.53, seconds: 3.5)
+    }
+
+    func notify(_ message: IslandNotice, preview: Bool = false) {
+        guard preview || (!shelf.targeted && target < 1 && (message.isCall || (battery == nil && notice?.isCall != true))) else { return }
+        battery = nil
+        notice = message
+        present(progress: 0.66, seconds: message.isCall ? 8 : 4)
+    }
+
+    func dismissNotice() {
+        guard notice != nil else { return }
+        finishBanner()
+    }
+
+    private func finishBanner() {
+        dismissal?.cancel()
+        dismissal = nil
+        battery = nil
+        notice = nil
+        let inside = layout.contains(globalPoint: NSEvent.mouseLocation, progress: progress)
+        animate(to: inside || shelf.targeted ? 1 : 0)
+    }
+
+    private func present(progress: CGFloat, seconds: Double) {
         collapseTask?.cancel()
         collapseTask = nil
         dismissal?.cancel()
-        battery = reading
-        animate(to: 0.53)
-        let task = DispatchWorkItem { [weak self] in
-            guard let self else { return }
-            self.battery = nil
-            let inside = self.layout.contains(globalPoint: NSEvent.mouseLocation, progress: self.progress)
-            self.animate(to: inside ? 1 : 0)
-        }
+        animate(to: progress)
+        let task = DispatchWorkItem { [weak self] in self?.finishBanner() }
         dismissal = task
-        DispatchQueue.main.asyncAfter(deadline: .now() + 3.5, execute: task)
+        DispatchQueue.main.asyncAfter(deadline: .now() + seconds, execute: task)
     }
 
     func hover(_ inside: Bool) {
-        guard battery == nil else { return }
+        if shelf.targeted { dismissNotice() }
+        guard battery == nil, notice == nil else { return }
         if inside {
             collapseTask?.cancel()
             collapseTask = nil

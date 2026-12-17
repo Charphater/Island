@@ -1,0 +1,69 @@
+import SwiftUI
+
+struct IslandView: View {
+    @ObservedObject var state: IslandState
+
+    @State private var selection: Activity = .apps
+    @StateObject private var countdown = Countdown()
+    @StateObject private var apps = AppControls()
+    @StateObject private var privacy = PrivacyActivity()
+    @StateObject private var media = NowPlaying()
+
+    var body: some View {
+        let layout = state.layout
+        let progress = state.progress
+        let size = layout.size(at: progress)
+        ZStack(alignment: .top) {
+            Color.clear
+            layout.shape(at: progress).fill(.black)
+                .frame(width: size.width, height: size.height)
+                .overlay {
+                    RadialGradient(colors: [selection.color.opacity(selection == .apps ? 0.075 : 0.16), .clear],
+                                   center: UnitPoint(x: 0.13, y: 0.27), startRadius: 2, endRadius: 205)
+                        .opacity(Double(max(0, min(1, progress))))
+                }
+                .overlay(alignment: .top) {
+                    collapsed.opacity(layout.hasNotch ? Double(max(0, 1 - progress * 3)) : 1)
+                }
+                .overlay(alignment: .top) {
+                if let battery = state.battery {
+                    BatteryBanner(battery: battery)
+                        .padding(.top, (layout.hasNotch ? layout.notchHeight : layout.barHeight) + 35)
+                        .opacity(Double(max(0, min(1, (progress - 0.36) / 0.23))))
+                } else {
+                ActivityDeck(apps: apps, media: media, timer: countdown, shelf: state.shelf, selection: $selection)
+                .environment(\.colorScheme, .dark)
+                .allowsHitTesting(progress > 0.9)
+                .padding(.horizontal, 24)
+                .padding(.top, layout.hasNotch ? layout.notchHeight + 17 : layout.barHeight + 17)
+                .frame(width: layout.expandedSize.width)
+                .opacity(Double(max(0, min(1, (progress - 0.35) / 0.65))))
+                }
+            }
+            .clipShape(layout.shape(at: progress))
+            .overlay {
+                layout.shape(at: progress).stroke(.white.opacity(0.13 * Double(max(0, progress))), lineWidth: 0.7)
+                    .allowsHitTesting(false)
+            }
+        }
+        .frame(width: layout.panelSize.width, height: layout.panelSize.height)
+        .foregroundStyle(.white)
+        .onAppear {
+            countdown.onFinish = { NSSound(named: "Glass")?.play() }
+        }
+        .onChange(of: progress > 0.8) { open in
+            if open {
+                if countdown.phase != .idle { selection = .timer }
+                else if media.playing { selection = .music }
+            }
+            apps.readTitle(open && selection == .apps)
+        }
+        .onChange(of: selection) { apps.readTitle(progress > 0.8 && $0 == .apps) }
+
+    }
+
+    private var collapsed: some View {
+        PillActivity(layout: state.layout, camera: privacy.camera, microphone: privacy.microphone,
+                     player: media.playing ? media.player : nil, cover: media.cover, timer: countdown)
+    }
+}

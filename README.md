@@ -2,6 +2,10 @@
 
 A native menu bar app for macOS. Hover over the black notch to control music, start a timer, switch apps or put a file aside. Move away to collapse it. Island stays visible across Spaces and leaves the keyboard with the app you’re using.
 
+**[Download Island for Mac (.dmg)](https://github.com/Charphater/Island/releases/download/v1.0.0/Island.dmg)** · [Release notes and checksum](https://github.com/Charphater/Island/releases/tag/v1.0.0)
+
+For Apple silicon and Intel Macs running macOS 13.3 or later. Open the disk image, drag **Island** to **Applications**, eject the image, then open Island from Applications. This build is locally signed and has not been notarized by Apple, so macOS may block the first launch.
+
 [Explore the 12 tools](TOOLS.md) · [Build on your Mac](#build-on-your-mac) · [Uninstall Island](UNINSTALL.md)
 
 ![Island showing a countdown and playback controls](preview.png)

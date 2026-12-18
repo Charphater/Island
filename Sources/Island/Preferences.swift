@@ -55,12 +55,12 @@ struct PreferencesView: View {
                     HStack {
                         Button("Check Now") { updates.check() }
                         if updates.available?.download != nil {
-                            Button("Download and Install") { updates.install() }.buttonStyle(.borderedProminent)
+                            Button("Install and Restart Island") { updates.install() }.buttonStyle(.borderedProminent)
                         }
                         Link("Releases", destination: URL(string:"https://github.com/Charphater/Island/releases")!)
                     }.disabled(updates.busy)
                 }
-                Text("Installation requires a matching signing certificate. Source builds can be updated by rebuilding.").font(.callout)
+                Text("Island restarts automatically after installation. Installation requires a matching signing certificate. Source builds can be updated by rebuilding.").font(.callout)
             }.tabItem { Label("Updates", systemImage: "arrow.triangle.2.circlepath") }
         }
         .formStyle(.grouped).frame(width: 490, height: 385).padding(16)

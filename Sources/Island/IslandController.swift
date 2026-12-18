@@ -26,6 +26,12 @@ final class IslandController {
 
     init(menu: MenuBarController) {
         self.menu = menu
+        Updates.shared.waitForCountdown = { [weak countdown] in
+            guard let countdown else { return }
+            for await phase in countdown.$phase.values {
+                if phase == .idle || phase == .finished { return }
+            }
+        }
         Headphones.shared.banner = { [weak self] in self?.active?.notify($0) }
         Headphones.shared.changed = { Levels.shared.connect($0) }
         Headphones.shared.start()

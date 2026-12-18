@@ -37,6 +37,17 @@ final class Updates: ObservableObject {
     @Published var available: Release?
     @Published var busy = false
     private var timer: Timer?
+    var waitForCountdown: (() async -> Void)?
+
+    static func launchReplacement(at target: URL) async throws {
+        let options = NSWorkspace.OpenConfiguration()
+        options.activates = false
+        options.createsNewApplicationInstance = true
+        options.promptsUserIfNeeded = false
+        let replacement = try await NSWorkspace.shared.openApplication(at: target, configuration: options)
+        guard replacement.processIdentifier != ProcessInfo.processInfo.processIdentifier,
+              !replacement.isTerminated else { throw Installer.Failure() }
+    }
     func schedule() {
         timer?.invalidate()
         guard UserDefaults.standard.bool(forKey: "autoCheck") else { return }
@@ -87,9 +98,17 @@ final class Updates: ObservableObject {
                     return
                 }
                 try await Task.detached { try Installer.replace(target, with: image, version: release.tag_name) }.value
-                status = "Installed. Quit and reopen Island."
-                NotificationCenter.default.post(name: .init("IslandUpdateReady"), object: nil)
                 available = nil
+                status = "Installed. Waiting for any active timer before restarting…"
+                await waitForCountdown?()
+                status = "Restarting Island…"
+                do {
+                    try await Self.launchReplacement(at: target)
+                    NSApp.terminate(nil)
+                } catch {
+                    status = "Installed. Automatic restart failed. Quit and reopen Island."
+                    NotificationCenter.default.post(name: .init("IslandUpdateReady"), object: nil)
+                }
             } catch { status = error.localizedDescription }
         }
     }

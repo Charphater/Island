@@ -18,3 +18,22 @@ swiftc Sources/Island/{IncomingCall,NotificationBanner,NotificationMonitor,Islan
 .build/checks/notification-tests
 swiftc Sources/Island/{LyricsStrip,AppControls,NowPlaying,SpotifyArtwork,CalendarStrip,MeetingStrip,PhoneStrip,AirPods,NotificationBanner,ClipboardStrip,Updates}.swift Tests/IslandTests/UtilityTests.swift -o .build/checks/utility-tests
 .build/checks/utility-tests
+
+# Exercise Launch Services with two instances of a temporary app.
+(
+    stage="$(mktemp -d)"
+    trap 'rm -rf "$stage"' EXIT
+    contents="$stage/RestartTest.app/Contents"
+    mkdir -p "$contents/MacOS"
+    cat > "$contents/Info.plist" <<PLIST
+<plist version="1.0"><dict>
+<key>CFBundleIdentifier</key><string>local.island.restart-test.$(uuidgen)</string>
+<key>CFBundleExecutable</key><string>RestartTest</string>
+<key>CFBundlePackageType</key><string>APPL</string>
+<key>LSUIElement</key><true/>
+</dict></plist>
+PLIST
+    swiftc Sources/Island/Updates.swift Tests/IslandTests/RelaunchTests.swift -o "$contents/MacOS/RestartTest"
+    codesign --force --sign - "$stage/RestartTest.app"
+    "$contents/MacOS/RestartTest" --test-parent
+)

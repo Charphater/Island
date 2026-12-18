@@ -16,23 +16,16 @@ struct ScreenLayoutTests {
     func testFloatingPillAndTransparentCorners() {
         let layout = ScreenLayout(frame: CGRect(x: 0, y: 0, width: 1440, height: 900),
                                   topInset: 0, leftArea: nil, rightArea: nil)
-        let centered = ScreenLayout(frame: layout.screenFrame, topInset: 0, leftArea: nil, rightArea: nil,
-                                    slot: CGRect(x: 632, y: 870, width: 196, height: 30))
-        XCTAssertEqual(centered.panelFrame.midX, 720)
-        for frame in [CGRect(x: 60, y: 870, width: 206, height: 30),
-                      CGRect(x: 631, y: 870, width: 230, height: 30),
-                      CGRect(x: 740, y: 840, width: 206, height: 30)] {
-            let transient = ScreenLayout(frame: layout.screenFrame, topInset: 0,
-                                         leftArea: nil, rightArea: nil, slot: frame)
-            XCTAssertEqual(transient.panelFrame.midX, 720)
-        }
-        XCTAssertFalse(centered.contains(globalPoint: CGPoint(x: 830, y: 885), progress: 1))
-        let moved = ScreenLayout(frame: layout.screenFrame, topInset: 0, leftArea: nil, rightArea: nil,
-                                 slot: CGRect(x: 564, y: 870, width: 112, height: 30))
-        XCTAssertEqual(moved.panelFrame.midX, 620)
-        for progress: CGFloat in [0, 0.5, 1] {
-            XCTAssertFalse(moved.contains(globalPoint: CGPoint(x: 690, y: 885), progress: progress))
-            XCTAssertTrue(moved.contains(globalPoint: CGPoint(x: 620, y: 885), progress: progress))
+        XCTAssertFalse(layout.contains(globalPoint: CGPoint(x: 830, y: 885), progress: 1))
+        for frame in [CGRect(x: 1920, y: 92, width: 1440, height: 900),
+                      CGRect(x: -1920, y: -300, width: 1920, height: 1080)] {
+            let other = ScreenLayout(frame: frame, topInset: 0, leftArea: nil, rightArea: nil)
+            XCTAssertEqual(other.panelFrame.midX, frame.midX)
+            XCTAssertEqual(other.panelFrame.maxY, frame.maxY)
+            for progress: CGFloat in [0, 0.5, 1] {
+                XCTAssertTrue(other.contains(globalPoint: CGPoint(x: frame.midX, y: frame.maxY), progress: progress))
+                XCTAssertFalse(other.contains(globalPoint: CGPoint(x: frame.midX - 100, y: frame.maxY - 5), progress: progress))
+            }
         }
         XCTAssertFalse(layout.hasNotch)
         XCTAssertEqual(layout.panelFrame.midX, 720)
@@ -51,6 +44,15 @@ struct ScreenLayoutTests {
                                   topInset: 32,
                                   leftArea: CGRect(x: 1440, y: 850, width: 666, height: 32),
                                   rightArea: CGRect(x: 2286, y: 850, width: 666, height: 32))
+        let local = ScreenLayout(frame: layout.screenFrame, topInset: 32,
+                                 leftArea: CGRect(x: 0, y: 950, width: 666, height: 32),
+                                 rightArea: CGRect(x: 846, y: 950, width: 666, height: 32))
+        XCTAssertEqual(local, layout)
+        for progress: CGFloat in [0, 0.2, 0.66, 1] {
+            for y in 0...34 {
+                XCTAssertTrue(layout.contains(globalPoint: CGPoint(x: 2196, y: 882 - CGFloat(y)), progress: progress))
+            }
+        }
         XCTAssertTrue(layout.hasNotch)
         XCTAssertEqual(layout.notchWidth, 180)
         XCTAssertEqual(layout.centerX, 2196)

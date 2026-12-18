@@ -15,6 +15,8 @@ bash build.sh
 open Island.app
 ```
 
+If the default SDK cannot compile SwiftUI, the build tries other installed macOS SDKs. Set SDKROOT to override this selection.
+
 Quit Island before rebuilding. To keep it, move Island.app into Applications and open that copy. Click the notch for Settings → Launch at Login or Quit. Run `bash test.sh` for the standalone checks.
 
 The default build uses local ad-hoc signing. macOS may ask for permissions again after rebuilding. To keep a consistent identity, set `ISLAND_SIGNING_IDENTITY` to your own signing certificate fingerprint before building.
@@ -35,6 +37,6 @@ Accessibility enables shortcuts and reading the active window title. Automation 
 
 With Accessibility granted, Mirror Notifications is enabled by default. Turn it off in Settings to disconnect both notification and call observers. Island keeps recent banner identifiers in memory for deduplication and saves no message history. macOS still shows the original alerts. Focus, custom windows, language and the Accessibility layout can affect detection. Hidden text limits call recognition to exposed controls. Live calls have not been verified.
 
-Orange and green dots reflect microphone and camera activity reported by macOS. These are supplemental indicators and may differ from the system indicators, especially with virtual devices. The app uses the primary display. Physical notch geometry has been tested with simulated layouts only.
+Orange and green dots reflect microphone and camera activity reported by macOS. These are supplemental indicators and may differ from the system indicators, especially with virtual devices. Each display gets a centered Island with independent hover. Music, the timer and the file shelf are shared. On MacBooks with a camera housing the black surface extends below the physical notch. Physical notch geometry has been tested with simulated layouts only.
 
 Built with Swift Package Manager and tested on Apple silicon. This repository provides source code for local builds.

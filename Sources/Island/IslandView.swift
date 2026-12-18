@@ -4,10 +4,10 @@ struct IslandView: View {
     @ObservedObject var state: IslandState
 
     @State private var selection: Activity = .apps
-    @StateObject private var countdown = Countdown()
+    @ObservedObject var countdown: Countdown
     @StateObject private var apps = AppControls()
-    @StateObject private var privacy = PrivacyActivity()
-    @StateObject private var media = NowPlaying()
+    @ObservedObject var privacy: PrivacyActivity
+    @ObservedObject var media: NowPlaying
 
     var body: some View {
         let layout = state.layout
@@ -20,6 +20,7 @@ struct IslandView: View {
                 .overlay {
                     RadialGradient(colors: [selection.color.opacity(selection == .apps ? 0.075 : 0.16), .clear],
                                    center: UnitPoint(x: 0.13, y: 0.27), startRadius: 2, endRadius: 205)
+                        .padding(.top, layout.hasNotch ? layout.notchHeight : 0)
                         .opacity(Double(max(0, min(1, progress))))
                 }
                 .overlay(alignment: .top) {
@@ -47,10 +48,14 @@ struct IslandView: View {
             .clipShape(layout.shape(at: progress))
             .overlay {
                 layout.shape(at: progress).stroke(.white.opacity(0.13 * Double(max(0, progress))), lineWidth: 0.7)
+                    .mask(alignment: .bottom) {
+                        Rectangle().padding(.top, layout.hasNotch ? layout.notchHeight + 1 : 1)
+                    }
                     .allowsHitTesting(false)
             }
         }
-        .frame(width: layout.panelSize.width, height: layout.panelSize.height)
+        .frame(width: layout.panelSize.width, height: layout.panelSize.height, alignment: .top)
+        .ignoresSafeArea()
         .foregroundStyle(.white)
         .onAppear {
             countdown.onFinish = { NSSound(named: "Glass")?.play() }

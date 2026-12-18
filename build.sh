@@ -1,6 +1,36 @@
 #!/bin/bash
 set -euo pipefail
 cd "$(dirname "$0")"
+# A newer SDK can expose @State as a macro missing from Command Line Tools.
+# Probe before SwiftPM runs so ordinary project errors never trigger a retry.
+if [[ -z "${SDKROOT:-}" ]]; then
+  check_swiftui() {
+    swiftc -typecheck - <<'SWIFT'
+import SwiftUI
+struct IslandSDKCheck: View {
+    @State private var active = false
+    var body: some View { Text(active ? "On" : "Off") }
+}
+SWIFT
+  }
+  if ! diagnostic="$(check_swiftui 2>&1)"; then
+    printf '%s\n' "$diagnostic" >&2
+    default="$(xcrun --sdk macosx --show-sdk-path)"
+    sdk_dir="$(dirname "$default")"
+    while IFS= read -r candidate; do
+      [[ -d "$candidate" && ! "$candidate" -ef "$default" && ! -L "$candidate" ]] || continue
+      if SDKROOT="$candidate" check_swiftui >/dev/null 2>&1; then
+        export SDKROOT="$candidate"
+        printf 'Using compatible SwiftUI SDK: %s\n' "$SDKROOT" >&2
+        break
+      fi
+    done < <(printf '%s\n' "$sdk_dir"/MacOSX[0-9]*.sdk | sort -Vr)
+    if [[ -z "${SDKROOT:-}" ]]; then
+      echo 'No compatible SwiftUI SDK found. Update Command Line Tools or select a compatible Xcode or SDKROOT.' >&2
+      exit 1
+    fi
+  fi
+fi
 swift build -c release
 BIN_DIR="$(swift build -c release --show-bin-path)"
 STAGE="$(mktemp -d)"

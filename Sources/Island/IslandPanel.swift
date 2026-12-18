@@ -1,6 +1,18 @@
 import AppKit
 
 final class IslandPanel: NSPanel {
+    var topHeight: CGFloat = 0
+    var onTopClick: (() -> Void)?
+
+    override func sendEvent(_ event: NSEvent) {
+        if (event.type == .leftMouseDown || event.type == .rightMouseDown),
+           event.locationInWindow.y >= frame.height - topHeight {
+            onTopClick?()
+            return
+        }
+        super.sendEvent(event)
+    }
+
     override var canBecomeKey: Bool { false }
     override var canBecomeMain: Bool { false }
 

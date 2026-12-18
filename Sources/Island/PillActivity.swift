@@ -48,7 +48,7 @@ struct PillActivity: View {
 private struct MusicBars: View {
     let player: Player
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
-    @StateObject private var meter = MusicMeter()
+    @ObservedObject private var meter = MusicMeter.shared
 
     var body: some View {
         HStack(spacing: 2) {
@@ -60,10 +60,10 @@ private struct MusicBars: View {
         }
         .frame(height: 17)
         .animation(reduceMotion ? nil : .linear(duration: 0.045), value: meter.levels)
-        .onAppear { meter.follow(reduceMotion ? nil : player) }
+        .onAppear { meter.start(reduceMotion ? nil : player) }
         .onChange(of: player) { meter.follow(reduceMotion ? nil : $0) }
         .onChange(of: reduceMotion) { meter.follow($0 ? nil : player) }
-        .onDisappear { meter.follow(nil) }
+        .onDisappear { meter.stopIfUnused() }
         .accessibilityElement(children: .ignore)
         .accessibilityLabel("Music playing")
     }
@@ -71,10 +71,23 @@ private struct MusicBars: View {
 
 @MainActor
 private final class MusicMeter: ObservableObject {
+    static let shared = MusicMeter()
+    private var current: Player?
     @Published var levels: [Float] = [0.2, 0.6, 0.9, 0.6, 0.2]
     private var generation = 0
     private var capture: AnyObject?
+    private var users = 0
+    func start(_ player: Player?) {
+        users += 1
+        follow(player)
+    }
+    func stopIfUnused() {
+        users -= 1
+        if users == 0 { follow(nil) }
+    }
     func follow(_ player: Player?) {
+        guard current != player else { return }
+        current = player
         generation += 1
         let token = generation
         capture = nil

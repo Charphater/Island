@@ -3,30 +3,17 @@ import ServiceManagement
 
 @MainActor
 final class MenuBarController: NSObject {
-    private let item = NSStatusBar.system.statusItem(withLength: 214)
+    private let item = NSStatusBar.system.statusItem(withLength: NSStatusItem.squareLength)
 
     let notifications = NotificationMonitor()
     weak var island: IslandState?
     var previewBattery: ((Battery) -> Void)?
-    func installShelf(_ state: IslandState) {
-        guard let button = item.button else { return }
-        button.addSubview(ShelfDropTarget(state: state, frame: button.bounds))
-    }
-
-    var slot: NSWindow? { item.button?.window }
-
-    func configure(for screen: NSScreen) {
-        let compact = screen.safeAreaInsets.top > 0
-        let length: CGFloat = compact ? NSStatusItem.squareLength : 214
-        if item.length != length { item.length = length }
-        item.button?.image = compact ? NSImage(systemSymbolName: "capsule.fill", accessibilityDescription: "Island") : nil
-        item.button?.setAccessibilityLabel("Island")
-    }
+    func openMenu() { item.button?.performClick(nil) }
 
     override init() {
         super.init()
         item.autosaveName = "IslandCenter"
-        if let screen = NSScreen.screens.first { configure(for: screen) }
+        item.button?.image = NSImage(systemSymbolName: "capsule.fill", accessibilityDescription: "Island")
         let menu = NSMenu()
         let settings = NSMenuItem(title: "Settings", action: nil, keyEquivalent: "")
         let submenu = NSMenu()

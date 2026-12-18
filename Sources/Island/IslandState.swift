@@ -3,7 +3,7 @@ import SwiftUI
 
 @MainActor
 final class IslandState: ObservableObject {
-    let shelf = FileShelf()
+    let shelf: FileShelf
     @Published var layout: ScreenLayout
     @Published private(set) var progress: CGFloat = 0
     private var target: CGFloat = 0
@@ -13,7 +13,10 @@ final class IslandState: ObservableObject {
     private var lastTick = ProcessInfo.processInfo.systemUptime
     var onFrame: (() -> Void)?
 
-    init(layout: ScreenLayout) { self.layout = layout }
+    init(layout: ScreenLayout, shelf: FileShelf? = nil) {
+        self.layout = layout
+        self.shelf = shelf ?? FileShelf()
+    }
 
     @Published private(set) var battery: Battery?
     @Published private(set) var notice: IslandNotice?

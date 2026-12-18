@@ -7,102 +7,102 @@ final class IslandHost: NSHostingView<IslandView> {
 
 @MainActor
 final class IslandController {
-    private let panel: IslandPanel
-    private let state: IslandState
+    private struct Display {
+        let panel: IslandPanel
+        let state: IslandState
+    }
+    private var displays: [CGDirectDisplayID: Display] = [:]
+    private let shelf = FileShelf()
+    private let countdown = Countdown()
+    private let privacy = PrivacyActivity()
+    private let media = NowPlaying()
+    private let menu: MenuBarController
     private var globalMonitor: Any?
     private var localMonitor: Any?
     private var screenObserver: NSObjectProtocol?
     private var spaceObserver: NSObjectProtocol?
-
     private var power: BatteryMonitor?
-    private let menu: MenuBarController
-    private var pendingMove: DispatchWorkItem?
-    private var slotObserver: NSObjectProtocol?
 
-    init?(menu: MenuBarController) {
+    init(menu: MenuBarController) {
         self.menu = menu
-        guard let screen = NSScreen.screens.first else { return nil }
-        let layout = ScreenLayout(screen: screen, slot: menu.slot?.frame)
-        state = IslandState(layout: layout)
-        panel = IslandPanel(frame: layout.panelFrame)
-        let host = IslandHost(rootView: IslandView(state: state))
-        host.safeAreaRegions = []
-        let container = ShelfDropTarget(state: state, frame: NSRect(origin: .zero, size: layout.panelSize))
-        host.frame = container.bounds
-        host.autoresizingMask = [.width, .height]
-        container.addSubview(host)
-        panel.contentView = container
-        menu.installShelf(state)
-        menu.island = state
-        menu.notifications.callEnded = { [weak state] in
-            if state?.notice?.isCall == true { state?.dismissNotice() }
+        refresh()
+        menu.notifications.callEnded = { [weak self] in
+            for display in self?.displays.values ?? [:].values where display.state.notice?.isCall == true {
+                display.state.dismissNotice()
+            }
         }
-        menu.notifications.receive = { [weak state] in state?.notify($0) }
-        // AppKit finalizes the status item's position after launch.
-        DispatchQueue.main.asyncAfter(deadline: .now() + 0.4) { [weak self] in
-            self?.positionPanel()
-        }
-        state.onFrame = { [weak self] in self?.updatePointer() }
+        menu.notifications.receive = { [weak self] in self?.active?.notify($0) }
+        menu.previewBattery = { [weak self] in self?.active?.show($0) }
+        power = BatteryMonitor { [weak self] in self?.active?.show($0) }
         let events: NSEvent.EventTypeMask = [.mouseMoved, .leftMouseDragged, .rightMouseDragged, .otherMouseDragged]
         globalMonitor = NSEvent.addGlobalMonitorForEvents(matching: events) { [weak self] _ in self?.updatePointer() }
         localMonitor = NSEvent.addLocalMonitorForEvents(matching: events) { [weak self] event in
             self?.updatePointer()
             return event
         }
-        if let slot = menu.slot {
-            slotObserver = NotificationCenter.default.addObserver(
-                forName: NSWindow.didMoveNotification, object: slot, queue: .main
-            ) { [weak self] _ in MainActor.assumeIsolated { self?.scheduleMove() } }
-        }
         screenObserver = NotificationCenter.default.addObserver(
             forName: NSApplication.didChangeScreenParametersNotification, object: nil, queue: .main
-        ) { [weak self] _ in MainActor.assumeIsolated { self?.updateScreen() } }
+        ) { [weak self] _ in MainActor.assumeIsolated { self?.refresh() } }
         spaceObserver = NSWorkspace.shared.notificationCenter.addObserver(
             forName: NSWorkspace.activeSpaceDidChangeNotification, object: nil, queue: .main
-        ) { [weak self] _ in MainActor.assumeIsolated { self?.positionPanel() } }
-        panel.orderFrontRegardless()
+        ) { [weak self] _ in MainActor.assumeIsolated { self?.refresh() } }
+    }
+
+    private var active: IslandState? {
+        let mouse = NSEvent.mouseLocation
+        return displays.values.first { $0.state.layout.screenFrame.contains(mouse) }?.state ?? menu.island
+    }
+
+    private func makeDisplay(_ layout: ScreenLayout) -> Display {
+        let state = IslandState(layout: layout, shelf: shelf)
+        let panel = IslandPanel(frame: layout.panelFrame)
+        let host = IslandHost(rootView: IslandView(state: state, countdown: countdown, privacy: privacy, media: media))
+        host.safeAreaRegions = []
+        host.sizingOptions = []
+        let container = ShelfDropTarget(state: state, frame: NSRect(origin: .zero, size: layout.panelSize))
+        host.frame = container.bounds
+        host.autoresizingMask = [.width, .height]
+        container.addSubview(host)
+        panel.contentView = container
+        state.onFrame = { [weak self] in self?.updatePointer() }
+        panel.onTopClick = { [weak menu] in menu?.openMenu() }
+        return Display(panel: panel, state: state)
+    }
+
+    private func refresh() {
+        var next: [CGDirectDisplayID: Display] = [:]
+        for screen in NSScreen.screens {
+            guard let id = screen.deviceDescription[NSDeviceDescriptionKey("NSScreenNumber")] as? NSNumber else { continue }
+            let layout = ScreenLayout(screen: screen)
+            let display = displays[id.uint32Value] ?? makeDisplay(layout)
+            if display.state.layout != layout { display.state.layout = layout }
+            display.panel.topHeight = layout.hasNotch ? layout.notchHeight : layout.barHeight
+            display.panel.setFrame(layout.panelFrame, display: true)
+            display.panel.orderFrontRegardless()
+            if next.isEmpty { menu.island = display.state }
+            next[id.uint32Value] = display
+        }
+        for (id, display) in displays where next[id] == nil {
+            display.state.onFrame = nil
+            display.panel.close()
+        }
+        displays = next
         updatePointer()
-        menu.previewBattery = { [weak state] in state?.show($0) }
-        power = BatteryMonitor { [weak state] in state?.show($0) }
     }
 
     private func updatePointer() {
         let point = NSEvent.mouseLocation
-        let inside = state.layout.contains(globalPoint: point, progress: state.progress)
-        // NSView.hitTest alone cannot forward a click to a different application.
-        // Switch the whole panel's event acceptance using its actual visible path.
-        // Let the native status button handle Settings, Quit and Command-drag.
-        let ignore = !inside || state.layout.inStatusRow(point)
-        if panel.ignoresMouseEvents != ignore { panel.ignoresMouseEvents = ignore }
-        state.hover(inside)
-    }
-
-    private func updateScreen() {
-        guard let screen = NSScreen.screens.first else { panel.orderOut(nil); return }
-        menu.configure(for: screen)
-        positionPanel()
-    }
-
-    private func scheduleMove() {
-        pendingMove?.cancel()
-        let move = DispatchWorkItem { [weak self] in self?.positionPanel() }
-        pendingMove = move
-        DispatchQueue.main.asyncAfter(deadline: .now() + 0.2, execute: move)
-    }
-
-    private func positionPanel() {
-        guard let screen = NSScreen.screens.first else { return }
-        let next = ScreenLayout(screen: screen, slot: menu.slot?.frame)
-        if state.layout != next { state.layout = next }
-        if panel.frame != next.panelFrame { panel.setFrame(next.panelFrame, display: true) }
-        if !panel.isVisible { panel.orderFrontRegardless() }
-        updatePointer()
+        for display in displays.values {
+            let state = display.state
+            let inside = state.layout.contains(globalPoint: point, progress: state.progress)
+            if display.panel.ignoresMouseEvents == inside { display.panel.ignoresMouseEvents = !inside }
+            state.hover(inside)
+        }
     }
 
     deinit {
         if let globalMonitor { NSEvent.removeMonitor(globalMonitor) }
         if let localMonitor { NSEvent.removeMonitor(localMonitor) }
-        if let slotObserver { NotificationCenter.default.removeObserver(slotObserver) }
         if let screenObserver { NotificationCenter.default.removeObserver(screenObserver) }
         if let spaceObserver { NSWorkspace.shared.notificationCenter.removeObserver(spaceObserver) }
     }

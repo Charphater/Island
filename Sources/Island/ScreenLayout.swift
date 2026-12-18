@@ -10,39 +10,31 @@ struct ScreenLayout: Equatable {
     let topWidth: CGFloat
     let barHeight: CGFloat
 
-    @MainActor init(screen: NSScreen, slot: CGRect?) {
+    @MainActor init(screen: NSScreen) {
         self.init(frame: screen.frame, topInset: screen.safeAreaInsets.top,
                   leftArea: screen.auxiliaryTopLeftArea, rightArea: screen.auxiliaryTopRightArea,
-                  barHeight: screen.frame.maxY - screen.visibleFrame.maxY, slot: slot)
+                  barHeight: screen.frame.maxY - screen.visibleFrame.maxY)
     }
 
-    init(frame: CGRect, topInset: CGFloat, leftArea: CGRect?, rightArea: CGRect?, barHeight: CGFloat = 30, slot: CGRect? = nil) {
+    init(frame: CGRect, topInset: CGFloat, leftArea: CGRect?, rightArea: CGRect?, barHeight: CGFloat = 30) {
         self.barHeight = barHeight > 0 ? min(30, barHeight) : 22
         screenFrame = frame
         notchHeight = max(0, topInset)
-        let usable = slot.flatMap { area -> CGRect? in
-            guard area.width >= 96, area.intersects(frame), area.maxX > frame.minX + frame.width / 4,
-                  abs(area.maxY - frame.maxY) < 2 else { return nil }
-            return area
-        }
-        topWidth = min(160, usable?.width ?? 160)
+        // Status items can move independently of their display.
+        topWidth = 160
+        centerX = frame.midX
         if topInset > 0, let left = leftArea, let right = rightArea {
-            notchWidth = max(0, right.minX - left.maxX)
-            centerX = (left.maxX + right.minX) / 2
+            // Derive width from lengths, independent of the screen's origin.
+            let gap = frame.width - left.width - right.width
+            notchWidth = (60...360).contains(gap) ? gap : 180
         } else {
             notchWidth = topInset > 0 ? 180 : 0
-            if topInset == 0, let slot = usable {
-                let margin = topWidth / 2
-                centerX = min(max(frame.midX, slot.minX + margin), slot.maxX - margin)
-            } else {
-                centerX = frame.midX
-            }
         }
     }
 
     var hasNotch: Bool { notchHeight > 0 }
     var collapsedSize: CGSize {
-        CGSize(width: hasNotch ? notchWidth + 100 : topWidth, height: hasNotch ? notchHeight + 8 : barHeight)
+        CGSize(width: hasNotch ? notchWidth + 100 : topWidth, height: hasNotch ? notchHeight + 5 : barHeight)
     }
     var expandedSize: CGSize { CGSize(width: max(390, collapsedSize.width + 40), height: hasNotch ? notchHeight + 182 : 212) }
     var panelSize: CGSize { CGSize(width: expandedSize.width + 60, height: expandedSize.height + 40) }
@@ -61,10 +53,6 @@ struct ScreenLayout: Equatable {
     func shape(at progress: CGFloat) -> IslandOutline {
         IslandOutline(layout: self, progress: progress)
     }
-    func inStatusRow(_ point: CGPoint) -> Bool {
-        !hasNotch && point.y >= screenFrame.maxY - barHeight
-    }
-
     func contains(globalPoint: CGPoint, progress: CGFloat) -> Bool {
         let local = CGPoint(x: globalPoint.x - panelFrame.minX, y: globalPoint.y == panelFrame.maxY ? 0.01 : panelFrame.maxY - globalPoint.y)
         guard rect(at: progress).contains(local) else { return false }

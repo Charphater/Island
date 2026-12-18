@@ -1,0 +1,43 @@
+name: Publish Island 1.0.2
+on:
+  push:
+    branches: [release/island-1.0.2]
+permissions:
+  contents: write
+jobs:
+  publish:
+    if: github.repository == 'Charphater/Island'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Verify the universal installer and publish once
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: Charphater/Island
+        run: |
+          set -euo pipefail
+          gh api "repos/$GH_REPO/git/blobs/c75c03688653557046edb26e193a2e429fc355cf" --jq .content | base64 --decode > Island.dmg
+          echo 'fb93defcaa80afdc968ccdab27988fb19314c1d7d2a4aa09f6c56c8065872073  Island.dmg' | sha256sum --check
+          cat > notes.md <<'END'
+          ## What changed
+          
+          Island now checks GitHub at launch and every 24 hours while running. Verified updates install automatically by default. Change these settings under **Island Settings → Updates**. Saved opt-outs are preserved. Older copies with checks disabled need a one-time manual upgrade. Quit and reopen Island after an update to run the new version.
+          
+          ## Install Island for Mac
+          
+          If you’re updating, quit Island first and replace the old copy in Applications.
+          
+          1. Download [Island.dmg](https://github.com/Charphater/Island/releases/download/v1.0.2/Island.dmg) below.
+          2. Open the disk image, drag **Island** into **Applications**, then eject the image.
+          3. Open Island from Applications and hover at the top center of your display.
+          
+          Requires macOS 13.3 or later. This universal build includes Apple silicon and Intel. Tested on Apple silicon. No Xcode or Terminal required.
+          
+          **Signing:** Island is locally signed and has not been notarized by Apple. macOS may block the first launch. Review [Apple’s guidance for opening apps safely](https://support.apple.com/en-us/102445).
+          
+          [Feature guide](https://github.com/Charphater/Island/blob/v1.0.2/TOOLS.md) · [Uninstall](https://github.com/Charphater/Island/blob/v1.0.2/UNINSTALL.md)
+          
+          SHA-256 for Island.dmg  
+          `fb93defcaa80afdc968ccdab27988fb19314c1d7d2a4aa09f6c56c8065872073`
+          END
+          gh release create v1.0.2 Island.dmg --target c32ce6c30220dbeb1f5e7085a6d3fe00c2cf4c27 --title "Island 1.0.2 for Mac" --notes-file notes.md

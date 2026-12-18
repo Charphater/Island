@@ -2,6 +2,17 @@ import AppKit
 import Security
 import SwiftUI
 
+enum UpdatePreferences {
+    static func register(in defaults: UserDefaults = .standard) {
+        // Registration only supplies missing values. Saved choices take precedence.
+        defaults.register(defaults: ["autoCheck": true, "installUpdates": true])
+    }
+
+    static func automaticInstall(in defaults: UserDefaults = .standard) -> Bool {
+        defaults.bool(forKey: "autoCheck") && defaults.bool(forKey: "installUpdates")
+    }
+}
+
 struct Release: Decodable {
     let tag_name: String
     struct Asset: Decodable { let name: String; let browser_download_url: URL }
@@ -53,14 +64,15 @@ final class Updates: ObservableObject {
                 available = current.lexicographicallyPrecedes(next) ? release : nil
                 status = available == nil ? "Up to date" : "Island \(release.tag_name) available"
                 if available != nil {
-                    if UserDefaults.standard.bool(forKey:"installUpdates"), available?.download != nil {
-                        Task { @MainActor in self.install() }
+                    if UpdatePreferences.automaticInstall(), available?.download != nil {
+                        Task { @MainActor in self.install(automatic: true) }
                     } else { NotificationCenter.default.post(name: .init("IslandUpdateReady"), object: nil) }
                 }
             } catch { status = "Couldn’t check GitHub. Try again later." }
         }
     }
-    func install() {
+    func install(automatic: Bool = false) {
+        guard !automatic || UpdatePreferences.automaticInstall() else { return }
         guard !busy, let release = available, let url = release.download else { return }
         busy = true
         status = "Downloading and verifying…"
@@ -70,6 +82,10 @@ final class Updates: ObservableObject {
             do {
                 let (image, response) = try await URLSession.shared.download(from: url)
                 guard (response as? HTTPURLResponse)?.statusCode == 200 else { throw URLError(.badServerResponse) }
+                guard !automatic || UpdatePreferences.automaticInstall() else {
+                    status = "Automatic installation canceled."
+                    return
+                }
                 try await Task.detached { try Installer.replace(target, with: image, version: release.tag_name) }.value
                 status = "Installed. Quit and reopen Island."
                 NotificationCenter.default.post(name: .init("IslandUpdateReady"), object: nil)

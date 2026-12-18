@@ -17,6 +17,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     private var menu: MenuBarController?
 
     func applicationDidFinishLaunching(_ notification: Notification) {
+        UpdatePreferences.register()
         let menu = MenuBarController()
         self.menu = menu
         island = IslandController(menu: menu)

@@ -3,6 +3,22 @@ import Foundation
 @main
 struct UtilityTests {
     @MainActor static func main() {
+        let suite = "IslandUpdateTests-" + UUID().uuidString
+        let defaults = UserDefaults(suiteName: suite)!
+        defer { defaults.removePersistentDomain(forName: suite) }
+        UpdatePreferences.register(in: defaults)
+        precondition(UpdatePreferences.automaticInstall(in: defaults))
+        precondition(defaults.persistentDomain(forName: suite)?["autoCheck"] == nil)
+        defaults.set(false, forKey: "installUpdates")
+        UpdatePreferences.register(in: defaults)
+        precondition(defaults.bool(forKey: "autoCheck"))
+        precondition(!UpdatePreferences.automaticInstall(in: defaults))
+        defaults.set(false, forKey: "autoCheck")
+        defaults.removeObject(forKey: "installUpdates")
+        UpdatePreferences.register(in: defaults)
+        precondition(!defaults.bool(forKey: "autoCheck"))
+        precondition(!UpdatePreferences.automaticInstall(in: defaults))
+        print("PASS: new update defaults, saved opt-outs and disabled automatic checks")
         let lyrics = LyricLine.parse("[offset:100]\n[00:03.10][00:01.10]Line\n[bad]Skip\n[01:62]Invalid")
         precondition(lyrics == [LyricLine(time: 1, text: "Line"), LyricLine(time: 3, text: "Line")])
         precondition(PhoneStatus.battery("83%\n") == 83 && PhoneStatus.battery("105") == nil)

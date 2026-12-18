@@ -21,8 +21,8 @@ struct PreferencesView: View {
     @AppStorage("islandWidth") private var width = 160.0
     @AppStorage("motionSpeed") private var speed = 1.0
     @AppStorage("tint") private var tint = true
-    @AppStorage("autoCheck") private var auto = false
-    @AppStorage("installUpdates") private var install = false
+    @AppStorage("autoCheck") private var auto = true
+    @AppStorage("installUpdates") private var install = true
     @ObservedObject private var updates = Updates.shared
     var body: some View {
         TabView {
@@ -45,10 +45,11 @@ struct PreferencesView: View {
                 Button("Restore appearance") { width = 160; speed = 1; tint = true }
             }.tabItem { Label("Appearance", systemImage: "paintbrush") }
             Form {
-                Section("Island 1.0.1") {
+                Section("Island " + (Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "")) {
                     Toggle("Check GitHub at launch and daily", isOn: $auto)
                         .onChange(of: auto) { enabled in if !enabled { install = false }; Updates.shared.schedule() }
-                    Toggle("Install verified updates automatically", isOn: $install)
+                    Toggle("Install verified updates automatically", isOn: Binding(
+                        get: { auto && install }, set: { install = $0 }))
                         .disabled(!auto)
                     Text(updates.status).foregroundStyle(.secondary)
                     HStack {

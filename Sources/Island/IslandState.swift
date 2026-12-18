@@ -7,6 +7,7 @@ final class IslandState: ObservableObject {
     @Published var layout: ScreenLayout
     @Published private(set) var progress: CGFloat = 0
     private var target: CGFloat = 0
+    private var motion = 1.0
     private var velocity: CGFloat = 0
     private var animationTimer: Timer?
     private var collapseTask: DispatchWorkItem?
@@ -80,6 +81,7 @@ final class IslandState: ObservableObject {
     private func animate(to value: CGFloat) {
         guard target != value else { return }
         target = value
+        motion = min(1.25, max(0.75, UserDefaults.standard.object(forKey: "motionSpeed") as? Double ?? 1))
         if NSWorkspace.shared.accessibilityDisplayShouldReduceMotion {
             animationTimer?.invalidate()
             animationTimer = nil
@@ -96,7 +98,7 @@ final class IslandState: ObservableObject {
 
     private func tick() {
         let now = ProcessInfo.processInfo.systemUptime
-        let dt = CGFloat(min(now - lastTick, 1 / 30))
+        let dt = CGFloat(min((now - lastTick) * motion, 1 / 30))
         lastTick = now
         // Damped spring; the view and pointer hit region share the same live geometry.
         velocity += ((target - progress) * 230 - velocity * 24) * dt

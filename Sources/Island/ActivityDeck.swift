@@ -1,13 +1,14 @@
 import SwiftUI
 
 enum Activity: String, CaseIterable {
-    case apps = "Apps", music = "Music", timer = "Timer", files = "Files"
+    case apps = "Apps", music = "Music", timer = "Timer", files = "Files", tools = "Tools"
     var symbol: String {
         switch self {
         case .apps: return "square.grid.2x2.fill"
         case .music: return "music.note"
         case .timer: return "timer"
         case .files: return "tray.fill"
+        case .tools: return "square.grid.3x3"
         }
     }
     var color: Color {
@@ -16,6 +17,7 @@ enum Activity: String, CaseIterable {
         case .music: return .pink
         case .timer: return .orange
         case .files: return .cyan
+        case .tools: return .mint
         }
     }
 }
@@ -26,6 +28,7 @@ struct ActivityDeck: View {
     @ObservedObject var timer: Countdown
     @ObservedObject var shelf: FileShelf
     @Binding var selection: Activity
+    let visible: Bool
     @Namespace private var controls
     @Environment(\.accessibilityReduceMotion) private var reduced
     private var active: Activity { shelf.targeted ? .files : selection }
@@ -37,6 +40,7 @@ struct ActivityDeck: View {
                 case .apps: AppStrip(apps: apps)
                 case .music: PlaybackStrip(media: media)
                 case .timer: TimerStrip(timer: timer)
+                case .tools: if visible { ToolDeck(media: media) }
                 case .files:
                     VStack(spacing: 9) {
                         HStack {
@@ -81,7 +85,7 @@ struct ActivityDeck: View {
         .animation(reduced ? nil : .spring(response: 0.32, dampingFraction: 0.87), value: active)
         .onChange(of: shelf.files) { _ in selection = .files }
         .onChange(of: media.playing) { playing in
-            if playing && timer.phase == .idle && !shelf.targeted { selection = .music }
+            if playing && timer.phase == .idle && !shelf.targeted && selection != .tools { selection = .music }
         }
         .onChange(of: timer.phase) { phase in
             if phase == .finished { selection = .timer }

@@ -3,6 +3,7 @@ import SwiftUI
 struct IslandView: View {
     @ObservedObject var state: IslandState
 
+    @AppStorage("tint") private var tint = true
     @State private var selection: Activity = .apps
     @ObservedObject var countdown: Countdown
     @StateObject private var apps = AppControls()
@@ -21,7 +22,7 @@ struct IslandView: View {
                     RadialGradient(colors: [selection.color.opacity(selection == .apps ? 0.075 : 0.16), .clear],
                                    center: UnitPoint(x: 0.13, y: 0.27), startRadius: 2, endRadius: 205)
                         .padding(.top, layout.hasNotch ? layout.notchHeight : 0)
-                        .opacity(Double(max(0, min(1, progress))))
+                        .opacity(tint ? Double(max(0, min(1, progress))) : 0)
                 }
                 .overlay(alignment: .top) {
                     collapsed.opacity(layout.hasNotch ? Double(max(0, 1 - progress * 3)) : 1)
@@ -36,7 +37,7 @@ struct IslandView: View {
                         .padding(.top, (layout.hasNotch ? layout.notchHeight : layout.barHeight) + 35)
                         .opacity(Double(max(0, min(1, (progress - 0.36) / 0.23))))
                 } else {
-                ActivityDeck(apps: apps, media: media, timer: countdown, shelf: state.shelf, selection: $selection)
+                ActivityDeck(apps: apps, media: media, timer: countdown, shelf: state.shelf, selection: $selection, visible: progress > 0.35)
                 .environment(\.colorScheme, .dark)
                 .allowsHitTesting(progress > 0.9)
                 .padding(.horizontal, 24)
@@ -61,7 +62,7 @@ struct IslandView: View {
             countdown.onFinish = { NSSound(named: "Glass")?.play() }
         }
         .onChange(of: progress > 0.8) { open in
-            if open {
+            if open && selection != .tools {
                 if countdown.phase != .idle { selection = .timer }
                 else if media.playing { selection = .music }
             }

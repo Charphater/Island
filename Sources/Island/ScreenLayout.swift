@@ -13,15 +13,15 @@ struct ScreenLayout: Equatable {
     @MainActor init(screen: NSScreen) {
         self.init(frame: screen.frame, topInset: screen.safeAreaInsets.top,
                   leftArea: screen.auxiliaryTopLeftArea, rightArea: screen.auxiliaryTopRightArea,
-                  barHeight: screen.frame.maxY - screen.visibleFrame.maxY)
+                  barHeight: screen.frame.maxY - screen.visibleFrame.maxY, width: UserDefaults.standard.object(forKey: "islandWidth") as? Double ?? 160)
     }
 
-    init(frame: CGRect, topInset: CGFloat, leftArea: CGRect?, rightArea: CGRect?, barHeight: CGFloat = 30) {
+    init(frame: CGRect, topInset: CGFloat, leftArea: CGRect?, rightArea: CGRect?, barHeight: CGFloat = 30, width: CGFloat = 160) {
         self.barHeight = barHeight > 0 ? min(30, barHeight) : 22
         screenFrame = frame
         notchHeight = max(0, topInset)
         // Status items can move independently of their display.
-        topWidth = 160
+        topWidth = min(240, max(140, width))
         centerX = frame.midX
         if topInset > 0, let left = leftArea, let right = rightArea {
             // Derive width from lengths, independent of the screen's origin.
@@ -34,7 +34,7 @@ struct ScreenLayout: Equatable {
 
     var hasNotch: Bool { notchHeight > 0 }
     var collapsedSize: CGSize {
-        CGSize(width: hasNotch ? notchWidth + 100 : topWidth, height: hasNotch ? notchHeight + 5 : barHeight)
+        CGSize(width: hasNotch ? notchWidth + max(100, topWidth - 60) : topWidth, height: hasNotch ? notchHeight + 5 : barHeight)
     }
     var expandedSize: CGSize { CGSize(width: max(390, collapsedSize.width + 40), height: hasNotch ? notchHeight + 182 : 212) }
     var panelSize: CGSize { CGSize(width: expandedSize.width + 60, height: expandedSize.height + 40) }

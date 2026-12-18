@@ -16,3 +16,5 @@ swiftc Sources/Island/SpotifyArtwork.swift Tests/IslandTests/SpotifyArtworkTests
 .build/checks/spotify-artwork-tests
 swiftc Sources/Island/{IncomingCall,NotificationBanner,NotificationMonitor,IslandOutline,ScreenLayout,IslandState,Battery,FileShelf}.swift Tests/IslandTests/NotificationTests.swift -o .build/checks/notification-tests
 .build/checks/notification-tests
+swiftc Sources/Island/{LyricsStrip,AppControls,NowPlaying,SpotifyArtwork,CalendarStrip,MeetingStrip,PhoneStrip,AirPods,NotificationBanner,ClipboardStrip,Updates}.swift Tests/IslandTests/UtilityTests.swift -o .build/checks/utility-tests
+.build/checks/utility-tests

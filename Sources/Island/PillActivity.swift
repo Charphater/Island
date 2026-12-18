@@ -2,6 +2,7 @@ import SwiftUI
 
 struct PillActivity: View {
     let layout: ScreenLayout
+    @ObservedObject private var download = Transfer.shared
     let camera: Bool
     let microphone: Bool
     let player: Player?
@@ -28,6 +29,15 @@ struct PillActivity: View {
                 }
                 .frame(width: 18, height: 18)
                 .clipShape(RoundedRectangle(cornerRadius: 4, style: .continuous))
+            }
+            else if download.task != nil {
+                if let progress = download.progress {
+                    ZStack {
+                        Circle().stroke(.white.opacity(0.25), lineWidth: 2)
+                        Circle().trim(from: 0, to: progress).stroke(.cyan, lineWidth: 2).rotationEffect(.degrees(-90))
+                        Image(systemName: "arrow.down").font(.system(size: 10, weight: .bold))
+                    }.frame(width: 17, height: 17)
+                } else { Image(systemName: "arrow.down.circle").foregroundStyle(.cyan) }
             }
             Spacer(minLength: 0)
             if camera || microphone {

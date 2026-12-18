@@ -2,7 +2,7 @@
 
 A native menu bar app for macOS. Hover over the black notch to control music, start a timer, switch apps or put a file aside. Move away to collapse it. Island stays visible across Spaces and leaves the keyboard with the app you’re using.
 
-[Build on your Mac](#build-on-your-mac) · [Uninstall Island](UNINSTALL.md)
+[Explore the 12 tools](TOOLS.md) · [Build on your Mac](#build-on-your-mac) · [Uninstall Island](UNINSTALL.md)
 
 ![Island showing a countdown and playback controls](preview.png)
 
@@ -22,6 +22,10 @@ If the default SDK cannot compile SwiftUI, the build tries other installed macOS
 Quit Island before rebuilding. To keep it, move Island.app into Applications and open that copy. Click the notch for Settings → Launch at Login or Quit. Run `bash test.sh` for the standalone checks.
 
 The default build uses local ad-hoc signing. macOS may ask for permissions again after rebuilding. To keep a consistent identity, set `ISLAND_SIGNING_IDENTITY` to your own signing certificate fingerprint before building.
+
+## Package for Intel and Apple silicon
+
+Run `bash package.sh` to build both architectures and create a verified `Island.dmg` with an Applications shortcut. Open the image and drag Island into Applications. For releases, keep the same signing identity across builds. The script does not notarize the image. A local signature does not establish Apple trust on other Macs.
 
 ## Try it
 

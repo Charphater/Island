@@ -5,6 +5,8 @@ import ServiceManagement
 final class MenuBarController: NSObject {
     private let item = NSStatusBar.system.statusItem(withLength: NSStatusItem.squareLength)
 
+    private let preferences = Preferences()
+    @objc func showPreferences() { preferences.show() }
     let notifications = NotificationMonitor()
     weak var island: IslandState?
     var previewBattery: ((Battery) -> Void)?
@@ -15,6 +17,9 @@ final class MenuBarController: NSObject {
         item.autosaveName = "IslandCenter"
         item.button?.image = NSImage(systemSymbolName: "capsule.fill", accessibilityDescription: "Island")
         let menu = NSMenu()
+        let preferencesItem = NSMenuItem(title: "Island Settings…", action: #selector(showPreferences), keyEquivalent: ",")
+        preferencesItem.target = self
+        menu.addItem(preferencesItem)
         let settings = NSMenuItem(title: "Settings", action: nil, keyEquivalent: "")
         let submenu = NSMenu()
         let login = NSMenuItem(title: "Launch at Login", action: #selector(toggleLogin), keyEquivalent: "")
@@ -44,6 +49,7 @@ final class MenuBarController: NSObject {
         quit.target = self
         menu.addItem(quit)
         item.menu = menu
+        Updates.shared.schedule()
     }
 
     @objc private func notificationOption(_ sender: NSMenuItem) {

@@ -19,12 +19,16 @@ final class IslandController {
     private let menu: MenuBarController
     private var globalMonitor: Any?
     private var localMonitor: Any?
+    private var observers: [NSObjectProtocol] = []
     private var screenObserver: NSObjectProtocol?
     private var spaceObserver: NSObjectProtocol?
     private var power: BatteryMonitor?
 
     init(menu: MenuBarController) {
         self.menu = menu
+        Headphones.shared.banner = { [weak self] in self?.active?.notify($0) }
+        Headphones.shared.changed = { Levels.shared.connect($0) }
+        Headphones.shared.start()
         refresh()
         menu.notifications.callEnded = { [weak self] in
             for display in self?.displays.values ?? [:].values where display.state.notice?.isCall == true {
@@ -40,6 +44,12 @@ final class IslandController {
             self?.updatePointer()
             return event
         }
+        observers.append(NotificationCenter.default.addObserver(forName: .init("IslandWidthChanged"), object: nil, queue: .main) { [weak self] _ in
+            MainActor.assumeIsolated { self?.refresh() }
+        })
+        observers.append(NotificationCenter.default.addObserver(forName: .init("IslandUpdateReady"), object: nil, queue: .main) { [weak self] _ in
+            MainActor.assumeIsolated { self?.active?.notify(IslandNotice(title: Updates.shared.status, detail: "Island Settings → Updates")) }
+        })
         screenObserver = NotificationCenter.default.addObserver(
             forName: NSApplication.didChangeScreenParametersNotification, object: nil, queue: .main
         ) { [weak self] _ in MainActor.assumeIsolated { self?.refresh() } }
@@ -101,6 +111,7 @@ final class IslandController {
     }
 
     deinit {
+        observers.forEach { NotificationCenter.default.removeObserver($0) }
         if let globalMonitor { NSEvent.removeMonitor(globalMonitor) }
         if let localMonitor { NSEvent.removeMonitor(localMonitor) }
         if let screenObserver { NotificationCenter.default.removeObserver(screenObserver) }

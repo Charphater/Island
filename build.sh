@@ -31,15 +31,24 @@ SWIFT
     fi
   fi
 fi
-swift build -c release
-BIN_DIR="$(swift build -c release --show-bin-path)"
 STAGE="$(mktemp -d)"
 trap 'rm -rf "$STAGE"' EXIT
 APP="$STAGE/Island.app"
 mkdir -p "$APP/Contents/MacOS" "$APP/Contents/Resources"
 swift Design/Icon.swift "$STAGE/Island.iconset"
 iconutil -c icns "$STAGE/Island.iconset" -o "$APP/Contents/Resources/Island.icns"
-cp "$BIN_DIR/Island" "$APP/Contents/MacOS/Island"
+if [[ "${1:-}" == "--universal" ]]; then
+  for arch in arm64 x86_64; do
+    args=(-c release --triple "$arch-apple-macosx13.3")
+    swift build "${args[@]}"
+    cp "$(swift build "${args[@]}" --show-bin-path)/Island" "$STAGE/$arch"
+  done
+  lipo -create "$STAGE/arm64" "$STAGE/x86_64" -output "$APP/Contents/MacOS/Island"
+  lipo "$APP/Contents/MacOS/Island" -verify_arch arm64 x86_64
+else
+  swift build -c release
+  cp "$(swift build -c release --show-bin-path)/Island" "$APP/Contents/MacOS/Island"
+fi
 cat > "$APP/Contents/Info.plist" <<'PLIST'
 <?xml version="1.0" encoding="UTF-8"?>
 <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
@@ -50,10 +59,14 @@ cat > "$APP/Contents/Info.plist" <<'PLIST'
 <key>CFBundleName</key><string>Island</string>
 <key>CFBundleDisplayName</key><string>Island</string>
 <key>CFBundlePackageType</key><string>APPL</string>
-<key>CFBundleShortVersionString</key><string>0.5.0</string>
-<key>CFBundleVersion</key><string>1</string>
+<key>CFBundleShortVersionString</key><string>1.0.0</string>
+<key>CFBundleVersion</key><string>100</string>
 <key>LSMinimumSystemVersion</key><string>13.3</string>
 <key>LSUIElement</key><true/>
+<key>NSBluetoothAlwaysUsageDescription</key><string>Check battery levels for your selected Bluetooth headphones.</string>
+<key>NSCalendarsUsageDescription</key><string>Show the next calendar event and its meeting link in Island.</string>
+<key>NSCalendarsFullAccessUsageDescription</key><string>Read upcoming calendar events and display the next meeting link. Island never edits events.</string>
+<key>LSFileQuarantineEnabled</key><true/>
 <key>NSAudioCaptureUsageDescription</key><string>Island measures music levels for the animated bars. Audio is never saved or sent anywhere.</string>
 <key>NSAppleEventsUsageDescription</key><string>Island reads artwork and controls playback for the music player you connect.</string>
 <key>NSHighResolutionCapable</key><true/>

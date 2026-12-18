@@ -2,6 +2,8 @@
 
 A native menu bar app for macOS. Hover over the black notch to control music, start a timer, switch apps or put a file aside. Move away to collapse it. Island stays visible across Spaces and leaves the keyboard with the app you’re using.
 
+[Build on your Mac](#build-on-your-mac) · [Uninstall Island](UNINSTALL.md)
+
 ![Island showing a countdown and playback controls](preview.png)
 
 ## Build on your Mac

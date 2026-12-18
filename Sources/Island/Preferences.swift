@@ -28,7 +28,7 @@ struct PreferencesView: View {
         TabView {
             Form {
                 Section("Appearance") {
-                    LabeledContent("Width") {
+                    LabeledContent("Width on unnotched displays") {
                         Slider(value: $width, in: 140...240, step: 4).frame(width: 170)
                         Text("\(Int(width)) pt").monospacedDigit()
                     }
@@ -45,7 +45,7 @@ struct PreferencesView: View {
                 Button("Restore appearance") { width = 160; speed = 1; tint = true }
             }.tabItem { Label("Appearance", systemImage: "paintbrush") }
             Form {
-                Section("Island 1.0") {
+                Section("Island 1.0.1") {
                     Toggle("Check GitHub at launch and daily", isOn: $auto)
                         .onChange(of: auto) { enabled in if !enabled { install = false }; Updates.shared.schedule() }
                     Toggle("Install verified updates automatically", isOn: $install)

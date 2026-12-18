@@ -2,7 +2,7 @@
 
 A native menu bar app for macOS. Hover over the black notch to control music, start a timer, switch apps or put a file aside. Move away to collapse it. Island stays visible across Spaces and leaves the keyboard with the app you’re using.
 
-**[Download Island for Mac (.dmg)](https://github.com/Charphater/Island/releases/download/v1.0.0/Island.dmg)** · [Release notes and checksum](https://github.com/Charphater/Island/releases/tag/v1.0.0)
+**[Download Island for Mac (.dmg)](https://github.com/Charphater/Island/releases/download/v1.0.1/Island.dmg)** · [Release notes and checksum](https://github.com/Charphater/Island/releases/tag/v1.0.1)
 
 For Apple silicon and Intel Macs running macOS 13.3 or later. Open the disk image, drag **Island** to **Applications**, eject the image, then open Island from Applications. This build is locally signed and has not been notarized by Apple, so macOS may block the first launch.
 
@@ -47,6 +47,6 @@ Accessibility enables shortcuts and reading the active window title. Automation 
 
 With Accessibility granted, Mirror Notifications is enabled by default. Turn it off in Settings to disconnect both notification and call observers. Island keeps recent banner identifiers in memory for deduplication and saves no message history. macOS still shows the original alerts. Focus, custom windows, language and the Accessibility layout can affect detection. Hidden text limits call recognition to exposed controls. Live calls have not been verified.
 
-Orange and green dots reflect microphone and camera activity reported by macOS. These are supplemental indicators and may differ from the system indicators, especially with virtual devices. Each display gets a centered Island with independent hover. Music, the timer and the file shelf are shared. On MacBooks with a camera housing the black surface extends below the physical notch. Physical notch geometry has been tested with simulated layouts only.
+Orange and green dots reflect microphone and camera activity reported by macOS. These are supplemental indicators and may differ from the system indicators, especially with virtual devices. Each display gets a centered Island with independent hover. Music, the timer and the file shelf are shared. On MacBooks with a camera housing, the collapsed Island matches the physical notch width. Activity appears beneath the camera and expanded controls widen only below the notch. Physical notch geometry has been tested with simulated layouts only.
 
 Built with Swift Package Manager and tested on Apple silicon. This repository provides source code for local builds.

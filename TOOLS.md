@@ -27,7 +27,7 @@ Connect your iPhone by USB, unlock it and choose **Tools → iPhone → Refresh*
 
 ## Appearance and updates
 
-Click the menu bar capsule and open **Island Settings…**. Test width, tint and motion on each display. Restoring appearance leaves activity data alone.
+Click the menu bar capsule and open **Island Settings…**. Width applies to displays without a notch. Tint and motion apply on every display. Restoring appearance leaves activity data alone.
 
 In **Updates**, opt in to launch and daily checks or use **Check Now**. Checks use the latest public GitHub release of Charphater/Island. Automatic installation is an additional opt-in. The app must be called Island.app in Applications or your user Applications folder. It only accepts a newer three-part release tag and an Island.dmg asset with matching version, bundle identifier and signing certificate. Reopen after installation. A source build with ad-hoc signing must be rebuilt manually. No release is uploaded by building the disk image.
 

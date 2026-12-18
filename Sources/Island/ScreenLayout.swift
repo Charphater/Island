@@ -33,8 +33,10 @@ struct ScreenLayout: Equatable {
     }
 
     var hasNotch: Bool { notchHeight > 0 }
+    var showsActivity = false
+    var activityHeight: CGFloat { hasNotch ? (showsActivity ? 24 : 5) : barHeight }
     var collapsedSize: CGSize {
-        CGSize(width: hasNotch ? notchWidth + max(100, topWidth - 60) : topWidth, height: hasNotch ? notchHeight + 5 : barHeight)
+        CGSize(width: hasNotch ? notchWidth : topWidth, height: notchHeight + activityHeight)
     }
     var expandedSize: CGSize { CGSize(width: max(390, collapsedSize.width + 40), height: hasNotch ? notchHeight + 182 : 212) }
     var panelSize: CGSize { CGSize(width: expandedSize.width + 60, height: expandedSize.height + 40) }

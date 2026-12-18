@@ -50,7 +50,8 @@ struct PillActivity: View {
             if let player { MusicBars(player: player) }
         }
         .padding(.horizontal, layout.hasNotch || layout.topWidth < 130 ? 10 : 18)
-        .frame(width: layout.collapsedSize.width, height: layout.collapsedSize.height)
+        .frame(width: layout.collapsedSize.width, height: layout.activityHeight)
+        .padding(.top, layout.notchHeight)
         .animation(.easeInOut(duration: 0.18), value: playing)
     }
 }

@@ -5,8 +5,39 @@ struct IslandOutline: Shape {
     let layout: ScreenLayout
     let progress: CGFloat
 
+    // Keep the entire camera row inside the hardware footprint, even mid-spring.
+    private func cameraOutline(in rect: CGRect) -> Path {
+        let join = rect.minY + layout.notchHeight
+        let neck = layout.notchWidth / 2
+        let half = max(neck, rect.width / 2)
+        let depth = max(0, rect.maxY - join)
+        let radius = min(30, depth / 2, half / 2)
+        let shoulder = min(24, (half - neck) / 2, depth / 3)
+        func point(_ x: CGFloat, _ y: CGFloat) -> CGPoint {
+            CGPoint(x: rect.midX + x, y: join + y)
+        }
+        var path = Path()
+        path.move(to: point(-neck, -layout.notchHeight))
+        path.addLine(to: point(neck, -layout.notchHeight))
+        path.addLine(to: point(neck, 0))
+        path.addQuadCurve(to: point(neck + shoulder, shoulder / 2), control: point(neck, shoulder / 2))
+        path.addLine(to: point(half - shoulder, shoulder / 2))
+        path.addQuadCurve(to: point(half, shoulder * 1.5), control: point(half, shoulder / 2))
+        path.addLine(to: point(half, depth - radius))
+        path.addQuadCurve(to: point(half - radius, depth), control: point(half, depth))
+        path.addLine(to: point(-half + radius, depth))
+        path.addQuadCurve(to: point(-half, depth - radius), control: point(-half, depth))
+        path.addLine(to: point(-half, shoulder * 1.5))
+        path.addQuadCurve(to: point(-half + shoulder, shoulder / 2), control: point(-half, shoulder / 2))
+        path.addLine(to: point(-neck - shoulder, shoulder / 2))
+        path.addQuadCurve(to: point(-neck, 0), control: point(-neck, shoulder / 2))
+        path.closeSubpath()
+        return path
+    }
+
     func path(in rect: CGRect) -> Path {
-        let h = layout.hasNotch ? layout.notchHeight : layout.barHeight
+        if layout.hasNotch { return cameraOutline(in: rect) }
+        let h = layout.barHeight
         let r = min(10, h * 0.36)
         let lip = min(6, h * 0.24)
         let half = layout.collapsedSize.width / 2 - lip

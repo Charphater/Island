@@ -57,7 +57,28 @@ struct ScreenLayoutTests {
         XCTAssertEqual(layout.notchWidth, 180)
         XCTAssertEqual(layout.centerX, 2196)
         XCTAssertEqual(layout.panelFrame.maxY, 882)
-        XCTAssertEqual(layout.collapsedSize.width, 280)
+        XCTAssertEqual(layout.collapsedSize.width, 180)
+        for width: CGFloat in [140, 160, 240] {
+            var screen = ScreenLayout(frame: layout.screenFrame, topInset: 32,
+                leftArea: CGRect(x: 0, y: 950, width: 666, height: 32),
+                rightArea: CGRect(x: 846, y: 950, width: 666, height: 32), width: width)
+            for active in [false, true] {
+                screen.showsActivity = active
+                XCTAssertEqual(screen.collapsedSize.width, 180)
+                XCTAssertEqual(screen.collapsedSize.height, active ? 56 : 37)
+                for step in 0...100 {
+                    let progress = CGFloat(step) / 100
+                    for side: CGFloat in [-1, 1] {
+                        for y: CGFloat in [0, 10, 25, 31.9] {
+                            XCTAssertFalse(screen.contains(globalPoint: CGPoint(x: 2196 + side*90.1, y: 882-y), progress: progress))
+                            XCTAssertTrue(screen.contains(globalPoint: CGPoint(x: 2196 + side*89.9, y: 882-y), progress: progress))
+                        }
+                    }
+                }
+                XCTAssertFalse(screen.contains(globalPoint: CGPoint(x: 2290, y: 848), progress: 0))
+                XCTAssertTrue(screen.contains(globalPoint: CGPoint(x: 2330, y: 770), progress: 1))
+            }
+        }
         XCTAssertGreaterThan(layout.expandedSize.height, layout.notchHeight)
     }
 }

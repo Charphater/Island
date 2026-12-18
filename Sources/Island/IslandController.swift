@@ -83,10 +83,11 @@ final class IslandController {
         var next: [CGDirectDisplayID: Display] = [:]
         for screen in NSScreen.screens {
             guard let id = screen.deviceDescription[NSDeviceDescriptionKey("NSScreenNumber")] as? NSNumber else { continue }
-            let layout = ScreenLayout(screen: screen)
+            var layout = ScreenLayout(screen: screen)
             let display = displays[id.uint32Value] ?? makeDisplay(layout)
+            layout.showsActivity = layout.hasNotch && display.state.layout.showsActivity
             if display.state.layout != layout { display.state.layout = layout }
-            display.panel.topHeight = layout.hasNotch ? layout.notchHeight : layout.barHeight
+            display.panel.topHeight = layout.hasNotch ? layout.notchHeight + 5 : layout.barHeight
             display.panel.setFrame(layout.panelFrame, display: true)
             display.panel.orderFrontRegardless()
             if next.isEmpty { menu.island = display.state }

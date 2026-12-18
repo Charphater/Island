@@ -9,6 +9,18 @@ struct IslandView: View {
     @StateObject private var apps = AppControls()
     @ObservedObject var privacy: PrivacyActivity
     @ObservedObject var media: NowPlaying
+    @ObservedObject private var download = Transfer.shared
+
+    private var needsRow: Bool {
+        state.layout.hasNotch && (media.playing || privacy.camera || privacy.microphone ||
+                                 countdown.phase != .idle || download.task != nil)
+    }
+
+    private func updateRow() {
+        guard state.layout.showsActivity != needsRow else { return }
+        state.layout.showsActivity = needsRow
+        state.onFrame?()
+    }
 
     var body: some View {
         let layout = state.layout
@@ -59,8 +71,10 @@ struct IslandView: View {
         .ignoresSafeArea()
         .foregroundStyle(.white)
         .onAppear {
+            updateRow()
             countdown.onFinish = { NSSound(named: "Glass")?.play() }
         }
+        .onChange(of: needsRow) { _ in updateRow() }
         .onChange(of: progress > 0.8) { open in
             if open && selection != .tools {
                 if countdown.phase != .idle { selection = .timer }
